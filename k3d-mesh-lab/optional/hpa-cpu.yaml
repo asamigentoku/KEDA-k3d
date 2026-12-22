@@ -7,6 +7,7 @@ metadata:
   namespace: demo
 spec:
   scaleTargetRef:
+    # CPU 使用率を見てレプリカ数を変更する Deployment。
     apiVersion: apps/v1
     kind: Deployment
     name: httpbin
@@ -15,8 +16,10 @@ spec:
   metrics:
     - type: ContainerResource
       containerResource:
+        # sidecar の Envoy ではなくアプリコンテナの CPU だけを測定する。
         name: cpu
         container: httpbin
         target:
           type: Utilization
+          # CPU request に対する平均使用率が 60% になるように調整する。
           averageUtilization: 60

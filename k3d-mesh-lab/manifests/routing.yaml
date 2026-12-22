@@ -5,13 +5,16 @@ metadata:
   namespace: istio-system
 spec:
   selector:
+    # Istio ingress gateway の Envoy にこの Gateway 設定を適用する。
     istio: ingressgateway
   servers:
     - port:
+        # Gateway が HTTP を受け付けるポート。
         number: 80
         name: http
         protocol: HTTP
       hosts:
+        # ローカル検証用のため Host ヘッダーを限定しない。
         - '*'
 ---
 apiVersion: networking.istio.io/v1
@@ -21,12 +24,16 @@ metadata:
   namespace: demo
 spec:
   hosts:
+    # Gateway から来た任意の Host を httpbin Service へ送る。
     - '*'
   gateways:
+    # 上の Gateway は istio-system Namespace にある。
     - istio-system/httpbin
   http:
     - route:
         - destination:
+            # クラスタ DNS で demo/httpbin Service を指定する。
             host: httpbin.demo.svc.cluster.local
             port:
+              # Service の port: 80 へ転送する。
               number: 80

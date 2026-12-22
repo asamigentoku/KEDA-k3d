@@ -3,4 +3,5 @@ kind: Namespace
 metadata:
   name: load
   labels:
+    # 負荷生成 Pod には Istio sidecar を注入しない（Gateway 経由で送るため）。
     istio-injection: disabled

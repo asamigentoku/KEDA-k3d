@@ -1,36 +1,46 @@
-# Optional alternative to the Helm portion of setup.ps1.
+# Optional Helm configuration for installing the platform components.
 # Run only against an explicitly selected mesh-lab cluster.
-# The sample addons and demo manifests still need setup.ps1 (or manual apply).
+# The sample addons and demo manifests still need to be applied separately.
 helmDefaults:
+  # 依存するリソースが利用可能になるまで待つ。
   wait: true
+  # 各 Helm リリースの待機上限（秒）。
   timeout: 480
 repositories:
   - name: istio
+    # Istio の公式 Helm チャートリポジトリ。
     url: https://blob.istio.io/istio-release/charts
   - name: kedacore
+    # KEDA の公式 Helm チャートリポジトリ。
     url: https://kedacore.github.io/charts
 releases:
   - name: istio-base
+    # Istio の CRD と基盤リソースを先にインストールする。
     namespace: istio-system
     chart: istio/base
     version: 1.32.2
     values:
+      # Istio control plane が利用する revision 名。
       - defaultRevision: default
   - name: istiod
+    # Istio の control plane。
     namespace: istio-system
     chart: istio/istiod
     version: 1.32.2
     needs:
       - istio-system/istio-base
   - name: istio-ingress
+    # クラスタ内から HTTP を受ける Istio ingress gateway。
     namespace: istio-system
     chart: istio/gateway
     version: 1.32.2
     needs:
       - istio-system/istiod
     values:
+      # Gateway を ClusterIP で 1 Pod 起動する設定。
       - ../manifests/gateway-values.yaml
   - name: keda
+    # Prometheus の値に応じて Deployment をスケールする KEDA。
     namespace: keda
     chart: kedacore/keda
     version: 2.21.1

@@ -4,31 +4,41 @@ metadata:
   name: api-load
   namespace: load
 spec:
+  # 負荷試験が失敗しても自動再実行せず、結果を確認しやすくする。
   backoffLimit: 0
+  # 完了後も 1 時間は Job の情報とログを保持する。
   ttlSecondsAfterFinished: 3600
   template:
     spec:
+      # k6 コンテナが終了したら Pod も終了させる。
       restartPolicy: Never
       containers:
         - name: k6
+          # Grafana k6 でクラスタ内の Istio Gateway にリクエストを送る。
           image: grafana/k6:1.0.0
           args: ["run", "/scripts/test.js"]
           env:
             - name: RATE
+              # 実行時に指定したリクエスト数/秒へ置換するプレースホルダー。
               value: "__RATE__"
             - name: DURATION
+              # 実行時に指定した負荷試験時間へ置換するプレースホルダー。
               value: "__DURATION__"
           volumeMounts:
             - name: script
+              # ConfigMap に格納した k6 スクリプトを読み取り専用でマウントする。
               mountPath: /scripts
               readOnly: true
           resources:
+            # k6 がスケジューリングされるために必要な最低リソース。
             requests:
               cpu: 50m
               memory: 64Mi
+            # 負荷試験コンテナが使用できるメモリの上限。
             limits:
               memory: 256Mi
       volumes:
         - name: script
+          # k6 スクリプトを格納した k6-script ConfigMap をボリュームとして利用する。
           configMap:
             name: k6-script

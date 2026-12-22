@@ -3,6 +3,7 @@ kind: Namespace
 metadata:
   name: demo
   labels:
+    # httpbin Pod に Envoy sidecar を自動注入し、Istio のメトリクス対象にする。
     istio-injection: enabled
 ---
 apiVersion: apps/v1
@@ -13,6 +14,7 @@ metadata:
   labels:
     app: httpbin
 spec:
+  # Pod template の app ラベルを持つ Pod だけをこの Deployment の管理対象にする。
   selector:
     matchLabels:
       app: httpbin
@@ -20,28 +22,35 @@ spec:
     metadata:
       labels:
         app: httpbin
+        # Istio のバージョン単位の識別に使うラベル。
         version: v1
     spec:
       containers:
         - name: httpbin
+          # HTTP の各種テストエンドポイントを提供するサンプル API。
           image: ghcr.io/mccutchen/go-httpbin:2.19.0
           ports:
             - name: http
+              # コンテナ内で API が待ち受けるポート。
               containerPort: 8080
           readinessProbe:
+            # /get が応答できるまで Service の送信先に追加しない。
             httpGet:
               path: /get
               port: http
             periodSeconds: 5
           livenessProbe:
+            # /get の応答でコンテナが稼働し続けているか確認する。
             httpGet:
               path: /get
               port: http
             periodSeconds: 10
           resources:
+            # Pod の配置判断に使う最低 CPU/メモリ量。
             requests:
               cpu: 25m
               memory: 24Mi
+            # アプリコンテナのメモリ上限。
             limits:
               memory: 128Mi
 ---
@@ -51,9 +60,12 @@ metadata:
   name: httpbin
   namespace: demo
 spec:
+  # Deployment の Pod へ安定した DNS 名と ClusterIP を提供する。
   selector:
     app: httpbin
   ports:
     - name: http
+      # Service 側のポート。Istio のルートもこのポートへ転送する。
       port: 80
+      # 実際の転送先は Pod の http (8080) ポート。
       targetPort: http

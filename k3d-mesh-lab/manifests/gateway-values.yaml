@@ -1,7 +1,11 @@
 service:
+  # 外部ロードバランサーを作らず、k3d 内部の ClusterIP として公開する。
   type: ClusterIP
 labels:
+  # Istio Gateway の Service/Pod を ingressgateway として識別する。
   istio: ingressgateway
 autoscaling:
+  # ローカル検証環境では Gateway を 1 Pod 固定にする。
   enabled: false
+  # Gateway の初期レプリカ数。
 replicaCount: 1

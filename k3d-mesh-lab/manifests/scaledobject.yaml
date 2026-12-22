@@ -5,20 +5,29 @@ metadata:
   namespace: demo
 spec:
   scaleTargetRef:
+    # KEDA がレプリカ数を変更する対象の Deployment。
     name: httpbin
+  # リクエストがなくても httpbin を 1 Pod 維持する（scale-to-zero は行わない）。
   minReplicaCount: 1
+  # 負荷上昇時に増やせる最大 Pod 数。
   maxReplicaCount: 6
+  # KEDA が Prometheus の値を再評価する間隔（秒）。
   pollingInterval: 15
   advanced:
     horizontalPodAutoscalerConfig:
       behavior:
         scaleDown:
+          # 短時間の負荷低下で急に縮小しないための待機時間（秒）。
           stabilizationWindowSeconds: 60
   triggers:
     - type: prometheus
+      # Prometheus の値を Pod 平均の目標値として扱う。
       metricType: AverageValue
       metadata:
+        # クラスタ内 Prometheus の接続先。
         serverAddress: http://prometheus.istio-system.svc.cluster.local:9090
+        # 1 Pod あたり平均 5 req/s をスケール判断の目標にする。
         threshold: '5'
+        # httpbin 宛ての直近 1 分間のリクエストレートを集計する。
         query: |
           sum(rate(istio_requests_total{reporter="destination",destination_workload="httpbin",destination_workload_namespace="demo"}[1m])) or vector(0)
